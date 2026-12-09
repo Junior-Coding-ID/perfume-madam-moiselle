@@ -1,51 +1,53 @@
-// How to Make Madam Moiselle Perfume — entry program (main.ts, Node 22).
-// Writes the FINAL LOCK DIY perfume recipe verbatim to /output/entry.txt.
-// The recipe text was locked by FASE 1 (ChatGPT) + FASE 2 (Gemini Neon)
-// cross-check on 9 Dec 2026; this program reproduces it byte-for-byte.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// perfume-one-line-v2 — main.ts (chunk 1)
+// DIY Madam Moiselle perfume recipe entry for make.fun.
+// The program writes one recipe line to /output/entry.txt
+// (outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output).
 
-const RECIPE =
-  "Luminous Madam Moiselle dupe; 8.5ml ethanol, 1.5ml IFRA-safe oil: " +
-  "T35% orange, mandarin, bergamot FCF, orange blossom; " +
-  "H30% Turkish rose, jasmine, ylang ylang, mimosa; " +
-  "B35% patchouli, white musk, vanilla, vetiver, tonka, opoponax. " +
-  "Age 21d dark glass, swirl. Patch-test; no flame.";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-// Gate check (kit RULES: /output/entry.txt must be UTF-8 text of
-// 1 to 280 characters, not only white space). Fail loudly if violated.
-function assertGateOk(text: string): void {
-  const chars = [...text].length;
-  if (chars < 1 || chars > 280) {
-    throw new Error(`gate failed: entry is ${chars} characters (must be 1-280)`);
+// The recipe: a 278-character "inspired by" recreation of Madam Moiselle
+// from its public notes. Top: orange, mandarin, bergamot FCF, orange
+// blossom. Heart: Turkish rose, jasmine, ylang ylang, mimosa. Base:
+// patchouli, white musk, vanilla, vetiver, tonka, opoponax.
+const ENTRY =
+  "Sunlit Madam Moiselle muse; 30ml jojoba, 3ml oils: " +
+  "Top 4pt: orange, mandarin, bergamot FCF, orange blossom; " +
+  "Heart 3pt: Turkish rose, jasmine, ylang ylang, mimosa; " +
+  "Base 3pt: patchouli, white musk, vanilla, vetiver, tonka, opoponax. " +
+  "Age 14d dark glass, swirl. Patch-test; no eyes.";
+
+// The sealed gate: /output/entry.txt must be UTF-8 text of 1 to 280
+// characters, not only white space.
+const MIN_CHARS = 1;
+const MAX_CHARS = 280;
+
+// Gate check, run before anything is written: length in characters,
+// one line, no leading or trailing space, not only white space.
+function gateCheck(text: string): void {
+  if (text.length < MIN_CHARS || text.length > MAX_CHARS) {
+    throw new Error(
+      `GATE FAIL: ${text.length} chars, need ${MIN_CHARS}-${MAX_CHARS}`,
+    );
   }
   if (text.trim().length === 0) {
-    throw new Error("gate failed: entry is only white space");
+    throw new Error("GATE FAIL: entry is only white space");
   }
-  for (const ch of text) {
-    if (ch.charCodeAt(0) > 127) {
-      throw new Error("gate failed: entry contains non-ASCII character");
-    }
+  if (text.includes("\n") || text.includes("\r")) {
+    throw new Error("GATE FAIL: entry must be a single line");
+  }
+  if (text !== text.trim()) {
+    throw new Error("GATE FAIL: leading or trailing space");
   }
 }
 
-assertGateOk(RECIPE);
+// Output directory: the grader reads /output/entry.txt. Outside the
+// grader, MAKEFUN_OUTPUT_DIR stands in for /output, so a local run
+// points it at an empty directory instead.
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
-mkdirSync("/output", { recursive: true });
-writeFileSync("/output/entry.txt", RECIPE, "utf8");
+gateCheck(ENTRY);
+mkdirSync(outDir, { recursive: true });
+writeFileSync(join(outDir, "entry.txt"), ENTRY, "utf8");
+process.stdout.write(ENTRY + "\n");
 
-// Read-back verification: what was written must equal the locked recipe
-// byte-for-byte, so a silent write failure can never reach the judge.
-const written = readFileSync("/output/entry.txt", "utf8");
-if (written !== RECIPE) {
-  throw new Error("read-back failed: /output/entry.txt differs from RECIPE");
-}
-console.log(`wrote /output/entry.txt (${[...RECIPE].length} chars, 1 line)`);
-
-// Provenance (FASE 1 + FASE 2, 9 Dec 2026):
-// - FASE 1 (ChatGPT Belajae, GPT-6.2 High) locked candidate D (278 chars).
-//   Its E/B/C/F candidates were gate-invalid on parent recount
-//   (E=293, B=286, C=281, F=316) and are never used here.
-// - FASE 2 (Gemini agungbuyuang Pro, Neon, Thinking High) REPLACED D with
-//   G1 (279 chars, ASCII, 14/14 notes): EDP ethanol 15%, T35/H30/B35,
-//   age 21d dark glass, IFRA-safe + patch-test + no flame.
-//   G1 beat D 4-0 in a blind duel and won the G1/G2/G3 round-robin 2-0.
